@@ -11,9 +11,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.List;
 
 /**
- * Handles creation and validation of student timetable slots.
+ * Handles creation, retrieval, update, and validation of student timetable slots.
  */
 @Service
 @RequiredArgsConstructor
@@ -25,10 +27,23 @@ public class TimetableService {
     private final ProfileService profileService;
 
     /**
+     * Returns all timetable slots for the authenticated student, sorted by type, day/date, and start time.
+     */
+    public List<TimetableSlot> list(String email) {
+        String studentId = studentId(email);
+        return slotRepository.findByStudentId(studentId).stream()
+                .sorted(Comparator.comparing(TimetableSlot::getSlotType)
+                        .thenComparing(TimetableSlot::getDayOfWeek, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(TimetableSlot::getStartDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(TimetableSlot::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+    }
+
+    /**
      * Validates and persists a new timetable slot for the authenticated student.
      */
     public TimetableSlot create(String email, TimetableSlotRequest req) {
-        String studentId = profileService.getStudent(email).getId();
+        String studentId = studentId(email);
 
         if (slotRepository.countByStudentId(studentId) >= MAX_SLOTS_PER_STUDENT) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
@@ -40,6 +55,27 @@ public class TimetableService {
         applyRequest(slot, req);
         ensureNoLectureOverlap(studentId, slot);
         return slotRepository.save(slot);
+    }
+
+    /**
+     * Validates and updates an existing timetable slot owned by the authenticated student.
+     */
+    public TimetableSlot update(String email, String slotId, TimetableSlotRequest req) {
+        String studentId = studentId(email);
+        TimetableSlot slot = findOwnSlot(slotId, studentId);
+
+        applyRequest(slot, req);
+        ensureNoLectureOverlap(studentId, slot);
+        return slotRepository.save(slot);
+    }
+
+    private String studentId(String email) {
+        return profileService.getStudent(email).getId();
+    }
+
+    private TimetableSlot findOwnSlot(String slotId, String studentId) {
+        return slotRepository.findByIdAndStudentId(slotId, studentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Timetable entry not found"));
     }
 
     private void applyRequest(TimetableSlot slot, TimetableSlotRequest req) {
