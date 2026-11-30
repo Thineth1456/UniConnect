@@ -2,7 +2,6 @@ package edu.uok.controller;
 
 import edu.uok.dto.CreateNotificationRequest;
 import edu.uok.model.Notification;
-import edu.uok.model.User;
 import edu.uok.repository.UserRepository;
 import edu.uok.service.NotificationService;
 import jakarta.validation.Valid;
@@ -91,15 +90,26 @@ public class NotificationController {
         }
 
         return userRepository.findByEmail(principal.getUsername())
-                .map(User::getId)
+            .map(user -> user.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Authenticated user not found"));
     }
 
     private void requireAdmin(UserDetails principal) {
-        if (principal == null || principal.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .noneMatch(authority -> authority.equals("ROLE_ADMIN") || authority.equals("ADMIN"))) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access is required");
+        }
+
+        boolean isAdmin = false;
+        for (GrantedAuthority authority : principal.getAuthorities()) {
+            String role = authority.getAuthority();
+            if ("ROLE_ADMIN".equals(role) || "ADMIN".equals(role)) {
+                isAdmin = true;
+                break;
+            }
+        }
+
+        if (!isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access is required");
         }
     }
