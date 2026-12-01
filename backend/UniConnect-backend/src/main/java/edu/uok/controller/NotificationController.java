@@ -1,10 +1,7 @@
 package edu.uok.controller;
 
-import edu.uok.dto.CreateNotificationRequest;
-import edu.uok.model.Notification;
-import edu.uok.repository.UserRepository;
-import edu.uok.service.NotificationService;
-import jakarta.validation.Valid;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.GrantedAuthority;
@@ -20,7 +17,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
+import edu.uok.dto.CreateNotificationRequest;
+import edu.uok.model.Notification;
+import edu.uok.repository.UserRepository;
+import edu.uok.service.NotificationService;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/notifications")
