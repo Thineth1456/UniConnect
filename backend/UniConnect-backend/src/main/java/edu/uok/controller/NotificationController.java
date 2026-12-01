@@ -81,7 +81,8 @@ public class NotificationController {
         Notification notification = notificationService.createNotification(
                 request.recipientId(),
                 request.title(),
-                request.message());
+                request.message(),
+                request.sendEmail());
         return ResponseEntity.status(HttpStatus.CREATED).body(notification);
     }
 
