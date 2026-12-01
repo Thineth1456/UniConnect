@@ -28,6 +28,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final NotificationService notificationService;
 
     @Value("${app.job-giver-auto-approve:true}")
     private boolean autoApproveJobGiver;
@@ -51,8 +52,13 @@ public class AuthService {
         student.setPreferredCategories(listOrEmpty(req.preferredCategories()));
         student.setExpectedSalary(req.expectedSalary());
 
-        userRepository.save(student);
-        return new AuthResponse(jwtService.generateToken(student),"Student account created", student);
+        Student savedStudent = userRepository.save(student);
+        notificationService.createNotification(
+                savedStudent.getId(),
+                "Welcome to UniConnect",
+                "Your student account has been created successfully.",
+                false);
+        return new AuthResponse(jwtService.generateToken(savedStudent),"Student account created", savedStudent);
     }
     private String normalize(String email) {
         return email.trim().toLowerCase();
@@ -93,12 +99,19 @@ public class AuthService {
         giver.setOrganization(req.organization().trim());
         giver.setPosition(req.position().trim());
         giver.setContactNumber(req.contactNumber().trim());
-         userRepository.save(giver);
+         JobGiver savedGiver = userRepository.save(giver);
+         notificationService.createNotification(
+                 savedGiver.getId(),
+                 "Welcome to UniConnect",
+                 savedGiver.getStatus() == AccountStatus.PENDING
+                         ? "Your registration has been received and is waiting for administrator approval."
+                         : "Your account has been created successfully.",
+                 false);
 
-         if(giver.getStatus() == AccountStatus.ACTIVE){
-             return new AuthResponse(jwtService.generateToken(giver),"Account created",giver);
+         if(savedGiver.getStatus() == AccountStatus.ACTIVE){
+             return new AuthResponse(jwtService.generateToken(savedGiver),"Account created",savedGiver);
          }
-         return new AuthResponse(null,"Account create. You can sign in after an administrator approves it.",giver);
+         return new AuthResponse(null,"Account create. You can sign in after an administrator approves it.",savedGiver);
     }
 
     public AuthResponse signIn(SignInRequest req) {
@@ -115,6 +128,12 @@ public class AuthService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your account has been suspended");
         }
 
+        notificationService.createNotification(
+                user.getId(),
+                "New sign-in",
+                "You have signed in to your UniConnect account.",
+                false
+        );
         return new AuthResponse(jwtService.generateToken(user), "Signed in", user);
     }
 }
