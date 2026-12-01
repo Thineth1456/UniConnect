@@ -63,4 +63,8 @@ public class EmailService {
             throw new RuntimeException("Email sending failed", exception);
         }
     }
+
+    public void sendUserEmail(String recipientEmail, String subject, String body) {
+        sendEmail(recipientEmail, subject, body);
+    }
 }
