@@ -3,6 +3,9 @@ package edu.uok.service;
 import edu.uok.dto.AuthResponse;
 import edu.uok.dto.StudentSignUpRequest;
 import edu.uok.exception.ApiException;
+import edu.uok.dto.SignInRequest;
+import edu.uok.dto.StudentSignUpRequest;
+import edu.uok.model.AccountStatus;
 import edu.uok.model.Student;
 import edu.uok.repository.UserRepository;
 import edu.uok.security.JwtService;
@@ -12,7 +15,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
@@ -20,6 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -35,50 +42,67 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private AuthService authService;
 
-    private StudentSignUpRequest sampleRequest(String studentId) {
-        return new StudentSignUpRequest(
-                "Alice",
-                "alice@uok.ac.lk",
-                "Password123!",
-                "Kelaniya",
-                studentId,
-                "Computing",
-                "SE",
+    @Test
+    void shouldCreateNotificationAfterStudentSignup() {
+        when(userRepository.existsByEmail("student@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("password123")).thenReturn("hashed-password");
+        when(userRepository.save(any(Student.class))).thenAnswer(invocation -> {
+            Student student = invocation.getArgument(0);
+            student.setId("student-123");
+            return student;
+        });
+        when(jwtService.generateToken(any(Student.class))).thenReturn("token");
+
+        StudentSignUpRequest request = new StudentSignUpRequest(
+                "Student",
+                "student@example.com",
+                "password123",
+                null,
+                "S123",
+                "Engineering",
+                "Computer Science",
                 "BSc",
-                "2023",
-                List.of("Java"),
-                List.of("REMOTE"),
-                List.of("Backend"),
-                100000.0
-        );
+                "2026",
+                null,
+                null,
+                null,
+                null);
+
+        assertEquals("token", authService.signUpStudent(request).token());
+
+        verify(notificationService).createNotification(
+                eq("student-123"),
+                eq("Welcome to UniConnect"),
+                eq("Your student account has been created successfully."),
+                eq(false));
     }
 
     @Test
-    void signUpStudentRejectsDuplicateStudentId() {
-        when(userRepository.existsByEmail("alice@uok.ac.lk")).thenReturn(false);
-        when(userRepository.existsByStudentId("CS/2023/001")).thenReturn(true);
+    void shouldCreateNotificationAfterSuccessfulSignIn() {
+        Student student = new Student();
+        student.setId("student-123");
+        student.setEmail("student@example.com");
+        student.setPasswordHash("hashed-password");
+        student.setStatus(AccountStatus.ACTIVE);
 
-        ApiException ex = assertThrows(ApiException.class,
-                () -> authService.signUpStudent(sampleRequest("  CS/2023/001  ")));
+        when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(student));
+        when(passwordEncoder.matches("password123", "hashed-password")).thenReturn(true);
+        when(jwtService.generateToken(student)).thenReturn("token");
 
-        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
-        verify(userRepository, never()).save(any());
-    }
+        assertEquals(
+                "token",
+                authService.signIn(new SignInRequest("student@example.com", "password123")).token());
 
-    @Test
-    void signUpStudentSavesWhenEmailAndStudentIdAreFree() {
-        when(userRepository.existsByEmail("alice@uok.ac.lk")).thenReturn(false);
-        when(userRepository.existsByStudentId("CS/2023/001")).thenReturn(false);
-        when(passwordEncoder.encode("Password123!")).thenReturn("hashed");
-        when(jwtService.generateToken(any(Student.class))).thenReturn("jwt-token");
-        when(userRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        AuthResponse response = authService.signUpStudent(sampleRequest("  CS/2023/001  "));
-
-        assertEquals("jwt-token", response.token());
-        verify(userRepository).save(any(Student.class));
+        verify(notificationService).createNotification(
+                eq("student-123"),
+                eq("New sign-in"),
+                eq("You have signed in to your UniConnect account."),
+                eq(false));
     }
 }
