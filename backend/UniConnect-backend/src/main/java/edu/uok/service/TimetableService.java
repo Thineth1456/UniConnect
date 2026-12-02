@@ -69,6 +69,24 @@ public class TimetableService {
         return slotRepository.save(slot);
     }
 
+    /**
+     * Deletes a single timetable slot owned by the authenticated student.
+     */
+    public void delete(String email, String slotId) {
+        String studentId = studentId(email);
+        slotRepository.delete(findOwnSlot(slotId, studentId));
+    }
+
+    /**
+     * Removes all timetable slots of the given type for the authenticated student.
+     */
+    public long deleteByType(String email, SlotType type) {
+        if (type == null) {
+            throw bad("Slot type is required");
+        }
+        return slotRepository.deleteByStudentIdAndSlotType(studentId(email), type);
+    }
+
     private String studentId(String email) {
         return profileService.getStudent(email).getId();
     }
