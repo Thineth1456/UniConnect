@@ -1,11 +1,7 @@
 package edu.uok.controller;
 
-import edu.uok.dto.CreateNotificationRequest;
-import edu.uok.model.Notification;
-import edu.uok.model.User;
-import edu.uok.repository.UserRepository;
-import edu.uok.service.NotificationService;
-import jakarta.validation.Valid;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.GrantedAuthority;
@@ -21,7 +17,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
+import edu.uok.dto.CreateNotificationRequest;
+import edu.uok.model.Notification;
+import edu.uok.repository.UserRepository;
+import edu.uok.service.NotificationService;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -81,7 +81,8 @@ public class NotificationController {
         Notification notification = notificationService.createNotification(
                 request.recipientId(),
                 request.title(),
-                request.message());
+                request.message(),
+                request.sendEmail());
         return ResponseEntity.status(HttpStatus.CREATED).body(notification);
     }
 
@@ -91,15 +92,26 @@ public class NotificationController {
         }
 
         return userRepository.findByEmail(principal.getUsername())
-                .map(User::getId)
+            .map(user -> user.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Authenticated user not found"));
     }
 
     private void requireAdmin(UserDetails principal) {
-        if (principal == null || principal.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .noneMatch(authority -> authority.equals("ROLE_ADMIN") || authority.equals("ADMIN"))) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access is required");
+        }
+
+        boolean isAdmin = false;
+        for (GrantedAuthority authority : principal.getAuthorities()) {
+            String role = authority.getAuthority();
+            if ("ROLE_ADMIN".equals(role) || "ADMIN".equals(role)) {
+                isAdmin = true;
+                break;
+            }
+        }
+
+        if (!isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access is required");
         }
     }

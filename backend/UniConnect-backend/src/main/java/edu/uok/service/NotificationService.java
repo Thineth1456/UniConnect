@@ -1,30 +1,60 @@
 package edu.uok.service;
 
-import edu.uok.model.Notification;
-import edu.uok.repository.NotificationRepository;
+import java.time.Instant;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
-import java.util.List;
+import edu.uok.model.User;
+import edu.uok.model.Notification;
+import edu.uok.repository.NotificationRepository;
+import edu.uok.repository.UserRepository;
 
 @Service
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
 
-    public NotificationService(NotificationRepository notificationRepository) {
-        this.notificationRepository = notificationRepository;
-    }
+    public NotificationService(NotificationRepository notificationRepository,UserRepository userRepository,EmailService emailService) {
+            this.notificationRepository = notificationRepository;
+            this.userRepository = userRepository;
+            this.emailService = emailService;
+        }
 
-    public Notification createNotification(String recipientId, String title, String message) {
+    public Notification createNotification(String recipientId, String title, String message,boolean sendEmail) {
+        // Find the recipient user
+        User user = userRepository.findById(recipientId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        // Create notification
         Notification notification = new Notification();
         notification.setRecipientId(recipientId);
         notification.setTitle(title);
         notification.setMessage(message);
         notification.setCreatedAt(Instant.now());
-        return notificationRepository.save(notification);
+
+        // Save notification to MongoDB
+        Notification savedNotification = notificationRepository.save(notification);
+
+        // Send notification through email
+        if (sendEmail) {
+            try {
+                emailService.sendEmail(
+                        user.getEmail(),
+                        title,
+                        message
+                );
+            } catch (RuntimeException exception) {
+                System.err.println("Email sending failed: " + exception.getMessage());
+            }
+        }
+
+        return savedNotification;
     }
 
     public List<Notification> getNotificationsByRecipientId(String recipientId) {
