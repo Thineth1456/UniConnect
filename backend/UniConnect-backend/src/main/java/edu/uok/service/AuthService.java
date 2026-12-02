@@ -36,12 +36,14 @@ public class AuthService {
     public AuthResponse signUpStudent(StudentSignUpRequest req) {
         String email = normalize(req.email());
         ensureEmailIsFree(email);
+        String studentId = req.studentId().trim();
+        ensureStudentIdIsFree(studentId);
 
         Student student = new Student();
         fillCommonFields(student, req.name(), email, req.password(), req.address(), Role.STUDENT);
         student.setStatus(AccountStatus.ACTIVE);
 
-        student.setStudentId(req.studentId().trim());
+        student.setStudentId(studentId);
         student.setFaculty(req.faculty().trim());
         student.setDepartment(req.department().trim());
         student.setDegree(req.degree().trim());
@@ -62,6 +64,12 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
 
             throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");
+        }
+    }
+
+    private void ensureStudentIdIsFree(String studentId) {
+        if (userRepository.existsByStudentId(studentId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "An account with this student ID already exists");
         }
     }
 
