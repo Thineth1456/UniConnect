@@ -19,4 +19,6 @@ public interface TimetableSlotRepository extends MongoRepository<TimetableSlot, 
     Optional<TimetableSlot> findByIdAndStudentId(String id, String studentId);
 
     long countByStudentId(String studentId);
+
+    long deleteByStudentIdAndSlotType(String studentId, SlotType slotType);
 }
