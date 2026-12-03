@@ -5,7 +5,9 @@ import edu.uok.dto.AdminUserSummary;
 import edu.uok.dto.PageResponse;
 import edu.uok.exception.ApiException;
 import edu.uok.model.AccountStatus;
+import edu.uok.model.Admin;
 import edu.uok.model.AdminAction;
+import edu.uok.model.AdminActionType;
 import edu.uok.model.JobGiver;
 import edu.uok.model.Role;
 import edu.uok.model.Student;
@@ -95,6 +97,82 @@ public class AdminService {
 
         long total = mongoTemplate.count(new Query(), User.class);
         return new AdminStats(total, byRole, byStatus, pendingJobGivers);
+    }
+
+    // ---------- status changes ----------
+    public AdminUserSummary approve(String adminEmail, String userId) {
+        return changeStatus(adminEmail, userId, AccountStatus.PENDING, AccountStatus.ACTIVE,
+                AdminActionType.APPROVE, null);
+    }
+
+    public AdminUserSummary reject(String adminEmail, String userId, String reason) {
+        // there is no REJECTED status yet, so a rejected account is kept as SUSPENDED
+        return changeStatus(adminEmail, userId, AccountStatus.PENDING, AccountStatus.SUSPENDED,
+                AdminActionType.REJECT, reason);
+    }
+
+    public AdminUserSummary suspend(String adminEmail, String userId, String reason) {
+        return changeStatus(adminEmail, userId, AccountStatus.ACTIVE, AccountStatus.SUSPENDED,
+                AdminActionType.SUSPEND, reason);
+    }
+
+    public AdminUserSummary reactivate(String adminEmail, String userId) {
+        return changeStatus(adminEmail, userId, AccountStatus.SUSPENDED, AccountStatus.ACTIVE,
+                AdminActionType.REACTIVATE, null);
+    }
+
+    public AdminUserSummary setVerified(String adminEmail, String userId, boolean verified) {
+        Admin admin = findAdmin(adminEmail);
+        User target = findUser(userId);
+        guardTarget(target);
+
+        target.setVerified(verified);
+        userRepository.save(target);
+        record(admin, target, verified ? AdminActionType.VERIFY : AdminActionType.UNVERIFY, null);
+        return toSummary(target);
+    }
+
+    // ---------- helpers ----------
+    private AdminUserSummary changeStatus(String adminEmail, String userId, AccountStatus from,
+                                          AccountStatus to, AdminActionType action, String reason) {
+        Admin admin = findAdmin(adminEmail);
+        User target = findUser(userId);
+        guardTarget(target);
+
+        if (target.getStatus() != from) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "This action needs an account with status " + from + ", but this account is " + target.getStatus());
+        }
+
+        target.setStatus(to);
+        userRepository.save(target);
+        record(admin, target, action, reason);
+        return toSummary(target);
+    }
+
+    /** Admin accounts (including your own) cannot be changed through these endpoints. */
+    private void guardTarget(User target) {
+        if (target.getRole() == Role.ADMIN) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Administrator accounts cannot be changed here");
+        }
+    }
+
+    private void record(Admin admin, User target, AdminActionType action, String reason) {
+        AdminAction entry = new AdminAction();
+        entry.setAdminId(admin.getId());
+        entry.setTargetUserId(target.getId());
+        entry.setAction(action);
+        entry.setReason(reason == null ? null : reason.trim());
+        actionRepository.save(entry);
+    }
+
+    private Admin findAdmin(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
+        if (user instanceof Admin admin) {
+            return admin;
+        }
+        throw new ApiException(HttpStatus.FORBIDDEN, "Only administrators can do this");
     }
 
     private User findUser(String userId) {
