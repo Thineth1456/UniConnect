@@ -11,5 +11,9 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     boolean existsByEmail(String email);
 
+    @org.springframework.data.mongodb.repository.Query(
+            value = "{ 'studentId': ?0 }",
+            exists = true
+    )
     boolean existsByStudentId(String studentId);
 }
