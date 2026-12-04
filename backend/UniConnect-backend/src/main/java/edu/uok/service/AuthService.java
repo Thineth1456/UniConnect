@@ -6,6 +6,7 @@ import edu.uok.dto.SignInRequest;
 import edu.uok.dto.StudentSignUpRequest;
 import edu.uok.exception.ApiException;
 import edu.uok.model.*;
+import edu.uok.repository.StudentRepository;
 import edu.uok.repository.UserRepository;
 import edu.uok.security.JwtService;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class AuthService {
 
 
     private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final NotificationService notificationService;
@@ -74,7 +76,7 @@ public class AuthService {
     }
 
     private void ensureStudentIdIsFree(String studentId) {
-        if (userRepository.existsByStudentId(studentId)) {
+        if (studentRepository.existsByStudentId(studentId)) {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this student ID already exists");
         }
     }
