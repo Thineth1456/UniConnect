@@ -10,4 +10,10 @@ public interface UserRepository extends MongoRepository<User, String> {
     Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    @org.springframework.data.mongodb.repository.Query(
+            value = "{ 'studentId': ?0 }",
+            exists = true
+    )
+    boolean existsByStudentId(String studentId);
 }
