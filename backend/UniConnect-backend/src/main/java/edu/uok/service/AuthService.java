@@ -137,13 +137,6 @@ public class AuthService {
         if (user.getStatus() == AccountStatus.SUSPENDED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your account has been suspended");
         }
-
-        notificationService.createNotification(
-                user.getId(),
-                "New sign-in",
-                "You have signed in to your UniConnect account.",
-                false
-        );
         return new AuthResponse(jwtService.generateToken(user), "Signed in", user);
     }
 }

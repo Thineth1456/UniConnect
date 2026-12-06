@@ -26,7 +26,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -84,7 +86,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void shouldCreateNotificationAfterSuccessfulSignIn() {
+    void shouldNotCreateNotificationAfterSuccessfulSignIn() {
         Student student = new Student();
         student.setId("student-123");
         student.setEmail("student@example.com");
@@ -99,10 +101,6 @@ class AuthServiceTest {
                 "token",
                 authService.signIn(new SignInRequest("student@example.com", "password123")).token());
 
-        verify(notificationService).createNotification(
-                eq("student-123"),
-                eq("New sign-in"),
-                eq("You have signed in to your UniConnect account."),
-                eq(false));
+        verify(notificationService, never()).createNotification(any(), any(), any(), anyBoolean());
     }
 }
