@@ -7,6 +7,7 @@ import edu.uok.dto.SignInRequest;
 import edu.uok.dto.StudentSignUpRequest;
 import edu.uok.model.AccountStatus;
 import edu.uok.model.Student;
+import edu.uok.repository.StudentRepository;
 import edu.uok.repository.UserRepository;
 import edu.uok.security.JwtService;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,9 @@ class AuthServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private StudentRepository studentRepository;
 
     @Mock
     private PasswordEncoder passwordEncoder;
