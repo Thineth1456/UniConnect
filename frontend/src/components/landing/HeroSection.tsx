@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { NetworkDiagram } from './NetworkDiagram'
 
 export function HeroSection() {
@@ -11,9 +12,9 @@ export function HeroSection() {
           opportunities that match your skills and your free time.
         </p>
         <div className="hero__actions">
-          <a className="btn btn--primary btn--lg" href="/register">
+          <Link className="btn btn--primary btn--lg" to="/register">
             Get started
-          </a>
+          </Link>
           <a className="btn btn--secondary btn--lg" href="#how-it-works">
             See how it works
           </a>

@@ -1,15 +1,16 @@
+import { Link } from 'react-router-dom'
 import { ThemeToggle } from './ThemeToggle'
 
 export function Navbar() {
   return (
     <header className="navbar">
       <div className="container navbar__inner">
-        <a className="brand" href="/" aria-label="UniConnect home">
+        <Link className="brand" to="/" aria-label="UniConnect home">
           <span className="brand__mark" aria-hidden="true">
             U
           </span>
           <span className="brand__name">UniConnect</span>
-        </a>
+        </Link>
 
         <nav className="navbar__links" aria-label="Main">
           <a href="#features">Features</a>
@@ -18,12 +19,12 @@ export function Navbar() {
 
         <div className="navbar__actions">
           <ThemeToggle />
-          <a className="btn btn--ghost" href="/login">
+          <Link className="btn btn--ghost" to="/login">
             Sign in
-          </a>
-          <a className="btn btn--primary" href="/register">
+          </Link>
+          <Link className="btn btn--primary" to="/register">
             Sign up
-          </a>
+          </Link>
         </div>
       </div>
     </header>

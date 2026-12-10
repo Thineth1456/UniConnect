@@ -76,3 +76,40 @@ export function MoonIcon({ className }: IconProps) {
     </Svg>
   )
 }
+
+export function GraduationCapIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </Svg>
+  )
+}
+
+export function AlumnusIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M19 8l1.2 2.4 2.6.4-1.9 1.8.4 2.6-2.3-1.2-2.3 1.2.4-2.6-1.9-1.8 2.6-.4z" />
+    </Svg>
+  )
+}
+
+export function BookOpenIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </Svg>
+  )
+}
+
+export function BriefcaseIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <rect x="2" y="7" width="20" height="14" rx="2" />
+      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+    </Svg>
+  )
+}

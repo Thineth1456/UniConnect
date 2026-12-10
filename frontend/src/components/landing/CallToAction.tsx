@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 export function CallToAction() {
   return (
     <section className="section" aria-labelledby="cta-title">
@@ -6,12 +8,12 @@ export function CallToAction() {
           <h2 id="cta-title">Ready to find work that fits your studies?</h2>
           <p>Join the UniConnect community and let opportunities come to you.</p>
           <div className="cta__actions">
-            <a className="btn btn--inverse btn--lg" href="/register">
+            <Link className="btn btn--inverse btn--lg" to="/register">
               Create your account
-            </a>
-            <a className="btn btn--outline-inverse btn--lg" href="/login">
+            </Link>
+            <Link className="btn btn--outline-inverse btn--lg" to="/login">
               Sign in
-            </a>
+            </Link>
           </div>
         </div>
       </div>
