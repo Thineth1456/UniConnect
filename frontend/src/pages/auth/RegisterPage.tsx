@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ThemeToggle } from '../../components/ThemeToggle'
+import { AuthNavbar } from '../../components/AuthNavbar'
 import {
   AlumnusIcon,
   BookOpenIcon,
@@ -58,23 +58,7 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-shell">
-      <header className="navbar">
-        <div className="container navbar__inner">
-          <Link className="brand" to="/" aria-label="UniConnect home">
-            <span className="brand__mark" aria-hidden="true">
-              U
-            </span>
-            <span className="brand__name">UniConnect</span>
-          </Link>
-
-          <div className="navbar__actions">
-            <ThemeToggle />
-            <Link className="btn btn--ghost" to="/login">
-              Sign in
-            </Link>
-          </div>
-        </div>
-      </header>
+      <AuthNavbar />
 
       <main className="auth-main">
         <div className="auth-role-wrapper">
