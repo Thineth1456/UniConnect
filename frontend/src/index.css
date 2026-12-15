@@ -878,6 +878,13 @@ a {
   margin-top: 0.25rem;
 }
 
+.auth-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
 .auth-card__footer {
   display: flex;
   flex-direction: column;
