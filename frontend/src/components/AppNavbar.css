@@ -1,0 +1,68 @@
+/* Extends the existing UniConnect application navbar. */
+
+.role-app-navbar .app-navbar__mobile-links {
+  display: none;
+}
+
+.role-app-navbar .app-navbar__left,
+.role-app-navbar .navbar__actions {
+  min-width: 0;
+}
+
+@media (max-width: 1020px) {
+  .role-app-navbar .navbar__links {
+    display: none;
+  }
+
+  .role-app-navbar .app-navbar__mobile-links {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.7rem 2rem 0.9rem;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .role-app-navbar .app-navbar__mobile-links a {
+    flex-shrink: 0;
+  }
+
+  .role-app-navbar .app-navbar__mobile-links a:hover {
+    color: var(--text);
+  }
+}
+
+@media (max-width: 640px) {
+  .role-app-navbar .navbar__inner {
+    padding-inline: 1rem;
+    gap: 0.5rem;
+  }
+
+  .role-app-navbar .app-navbar__left {
+    gap: 0.75rem;
+  }
+
+  .role-app-navbar .app-navbar__mobile-links {
+    padding-inline: 1rem;
+    gap: 1.25rem;
+  }
+
+  .role-app-navbar .navbar__actions {
+    gap: 0.35rem;
+  }
+
+  .role-app-navbar .navbar__actions .btn {
+    padding-inline: 0.75rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .role-app-navbar .app-notification-button {
+    display: none;
+  }
+}

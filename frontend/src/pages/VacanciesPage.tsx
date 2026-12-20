@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { getVacancies, type ApiVacancy } from '../services/vacancies'
+import { ApiError, getSession } from '../services/api'
+import { getMyApplications, submitApplication } from '../services/applications'
 import { AppNavbar } from '../components/AppNavbar'
 import { ChevronDownIcon } from '../components/icons'
 
 type VacancyType = 'Part-time' | 'Internship' | 'Temporary'
 type VacancyGlyph = 'leaf' | 'book' | 'wave' | 'coffee' | 'briefcase'
-type SortOption = 'best_match' | 'highest_pay' | 'newest'
+type SortOption = 'highest_pay' | 'newest'
 
 interface VacancyItem {
   id: string
@@ -13,148 +17,17 @@ interface VacancyItem {
   type: VacancyType
   location: string
   workMode: string
-  hourlyPayLkr: number
+  hourlyPayLkr: number | null
   payLabel: string
   schedule: string
   fitsTimetable: boolean
-  matchPercent: number
+
   skills: string[]
   description: string
   color: string
   glyph: VacancyGlyph
   createdOrder: number
 }
-
-interface ApiVacancy {
-  id?: string
-  title?: string
-  description?: string
-  companyName?: string
-  employmentType?: string
-  workMode?: string
-  location?: string
-  salary?: number
-  salaryPeriod?: string
-  hoursPerWeek?: number
-  requiredSkills?: string[]
-}
-
-const DEFAULT_VACANCIES: VacancyItem[] = [
-  {
-    id: 'vac-1',
-    title: 'Delivery Assistant',
-    company: 'FreshMart Pvt Ltd',
-    type: 'Part-time',
-    location: 'Kelaniya',
-    workMode: 'On-site',
-    hourlyPayLkr: 1200,
-    payLabel: 'LKR 1,200/hr',
-    schedule: 'Sat-Sun 9am-2pm',
-    fitsTimetable: true,
-    matchPercent: 85,
-    skills: ['Customer Service', 'Time Management', 'Navigation'],
-    description:
-      'Assist with weekend campus-area grocery deliveries, order packing, and friendly customer handoffs.',
-    color: '#2E8B57',
-    glyph: 'leaf',
-    createdOrder: 6,
-  },
-  {
-    id: 'vac-2',
-    title: 'Library Assistant',
-    company: 'Univ. Library',
-    type: 'Part-time',
-    location: 'Kelaniya',
-    workMode: 'On-site',
-    hourlyPayLkr: 900,
-    payLabel: 'LKR 900/hr',
-    schedule: 'Mon-Wed 4pm-6pm',
-    fitsTimetable: true,
-    matchPercent: 78,
-    skills: ['Cataloging', 'MS Office', 'Communication'],
-    description:
-      'Support evening desk operations, book shelving, and student reference inquiries at the main university library.',
-    color: '#A94438',
-    glyph: 'book',
-    createdOrder: 5,
-  },
-  {
-    id: 'vac-3',
-    title: 'Social Media Intern',
-    company: 'BrightWave',
-    type: 'Internship',
-    location: 'Colombo',
-    workMode: 'Hybrid',
-    hourlyPayLkr: 1100,
-    payLabel: 'LKR 25,000/mo',
-    schedule: 'Flexible',
-    fitsTimetable: true,
-    matchPercent: 72,
-    skills: ['Content Creation', 'Canva', 'Copywriting', 'Analytics'],
-    description:
-      'Create engaging short-form posts, schedule weekly campaigns, and track engagement metrics for student brands.',
-    color: '#2B6CB0',
-    glyph: 'wave',
-    createdOrder: 7,
-  },
-  {
-    id: 'vac-4',
-    title: 'Barista (part-time)',
-    company: 'CafeLanka',
-    type: 'Part-time',
-    location: 'Colombo',
-    workMode: 'On-site',
-    hourlyPayLkr: 1000,
-    payLabel: 'LKR 1,000/hr',
-    schedule: 'Fri-Sun 5pm-10pm',
-    fitsTimetable: false,
-    matchPercent: 64,
-    skills: ['Espresso Prep', 'POS Handling', 'Hospitality'],
-    description:
-      'Prepare specialty coffee beverages and maintain a welcoming evening counter for university and neighborhood guests.',
-    color: '#9C6631',
-    glyph: 'coffee',
-    createdOrder: 4,
-  },
-  {
-    id: 'vac-5',
-    title: 'Software Engineering Intern',
-    company: 'TechNova Solutions',
-    type: 'Internship',
-    location: 'Remote',
-    workMode: 'Remote',
-    hourlyPayLkr: 1500,
-    payLabel: 'LKR 45,000/mo',
-    schedule: 'Mon-Fri Flexible (20 hrs/wk)',
-    fitsTimetable: true,
-    matchPercent: 91,
-    skills: ['React', 'TypeScript', 'Java', 'REST APIs'],
-    description:
-      'Collaborate with product engineers on frontend components and Spring Boot microservices with flexible academic hours.',
-    color: '#4F46E5',
-    glyph: 'briefcase',
-    createdOrder: 8,
-  },
-  {
-    id: 'vac-6',
-    title: 'Event Helper',
-    company: 'Campus Events Guild',
-    type: 'Temporary',
-    location: 'Kelaniya',
-    workMode: 'On-site',
-    hourlyPayLkr: 850,
-    payLabel: 'LKR 850/hr',
-    schedule: 'Sat 8am-4pm',
-    fitsTimetable: true,
-    matchPercent: 60,
-    skills: ['Coordination', 'Registration Desk', 'Teamwork'],
-    description:
-      'Help set up registration booths, guide guest speakers, and manage attendee check-ins for weekend campus workshops.',
-    color: '#0F766E',
-    glyph: 'briefcase',
-    createdOrder: 3,
-  },
-]
 
 const VACANCY_TYPES: VacancyType[] = ['Part-time', 'Internship', 'Temporary']
 const GLYPH_PALETTE: Array<{ color: string; glyph: VacancyGlyph }> = [
@@ -167,39 +40,62 @@ const GLYPH_PALETTE: Array<{ color: string; glyph: VacancyGlyph }> = [
 
 function mapApiVacancy(raw: ApiVacancy, index: number): VacancyItem {
   const palette = GLYPH_PALETTE[index % GLYPH_PALETTE.length]
-  const rawType = (raw.employmentType ?? '').toUpperCase()
-  const type: VacancyType =
-    rawType === 'INTERNSHIP' ? 'Internship' : rawType === 'TEMPORARY' ? 'Temporary' : 'Part-time'
 
-  const salary = typeof raw.salary === 'number' && raw.salary >= 0 ? raw.salary : 1000
-  const period = (raw.salaryPeriod ?? 'HOUR').toUpperCase()
-  const hourlyPayLkr = period === 'MONTH' ? Math.round(salary / 80) : Math.round(salary)
-  const payLabel =
-    period === 'MONTH'
-      ? `LKR ${salary.toLocaleString()}/mo`
-      : `LKR ${salary.toLocaleString()}/hr`
+  const rawType = (raw.employmentType ?? '').toUpperCase()
+
+  const type: VacancyType =
+    rawType === 'INTERNSHIP' ? 'Internship' :
+    rawType === 'TEMPORARY' ? 'Temporary' : 'Part-time'
+
+  const salary =
+    typeof raw.salary === 'number' && Number.isFinite(raw.salary) && raw.salary >= 0
+      ? raw.salary
+      : null
+
+  const period = (raw.salaryPeriod ?? '').trim().toUpperCase()
+  const hoursPerWeek = raw.hoursPerWeek
+
+  const monthly = period === 'MONTH' || period === 'MONTHLY'
+  const hourly = period === 'HOUR' || period === 'HOURLY'
+
+  let hourlyPayLkr: number | null = null
+
+  if (salary !== null) {
+    if (hourly) {
+      hourlyPayLkr = salary
+    } else if (monthly && hoursPerWeek > 0) {
+      hourlyPayLkr = Math.round(salary / (hoursPerWeek * 52 / 12))
+    }
+  }
+
+  const payLabel = salary === null
+    ? 'Salary not specified'
+    : `LKR ${salary.toLocaleString()}${monthly ? '/mo' : hourly ? '/hr' : period ? ` / ${period.toLowerCase()}` : ' (period not specified)'}`
 
   const workMode = raw.workMode
     ? raw.workMode.charAt(0).toUpperCase() + raw.workMode.slice(1).toLowerCase()
-    : 'On-site'
+    : 'Not specified'
+
+  const createdTime = Date.parse(raw.createdAt)
 
   return {
-    id: raw.id ?? `api-vac-${index}`,
-    title: raw.title?.trim() || 'Student Vacancy',
-    company: raw.companyName?.trim() || 'Partner Organization',
+    id: raw.id,
+    title: raw.title?.trim() || 'Untitled vacancy',
+    company: raw.companyName?.trim() || 'Company not specified',
     type,
-    location: raw.location?.trim() || (workMode === 'Remote' ? 'Remote' : 'Colombo'),
+    location: raw.location?.trim() || 'Not specified',
     workMode,
     hourlyPayLkr,
     payLabel,
-    schedule: raw.hoursPerWeek ? `${raw.hoursPerWeek} hrs/week` : 'Flexible',
-    fitsTimetable: true,
-    matchPercent: Math.max(58, 88 - index * 5),
+    schedule: hoursPerWeek > 0
+      ? `${hoursPerWeek} hrs/week`
+      : 'Hours not specified',
+    fitsTimetable: false,
     skills: Array.isArray(raw.requiredSkills) ? raw.requiredSkills : [],
-    description: raw.description?.trim() || 'Open student opportunity posted via UniConnect.',
+    description: raw.description?.trim() || 'No description provided.',
     color: palette.color,
     glyph: palette.glyph,
-    createdOrder: 100 - index,
+    createdOrder: Number.isFinite(createdTime) ? createdTime : 0,
   }
 }
 
@@ -281,7 +177,11 @@ function VacancyGlyphIcon({ glyph }: { glyph: VacancyGlyph }) {
 }
 
 export default function VacanciesPage() {
-  const [vacancies, setVacancies] = useState<VacancyItem[]>(DEFAULT_VACANCIES)
+  const navigate = useNavigate()
+  const [vacancies, setVacancies] = useState<VacancyItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
   const [searchInput, setSearchInput] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
 
@@ -301,31 +201,112 @@ export default function VacanciesPage() {
     fitsTimetable: false,
   })
 
-  const [sortBy, setSortBy] = useState<SortOption>('best_match')
+  const [sortBy, setSortBy] = useState<SortOption>('newest')
   const [activeVacancy, setActiveVacancy] = useState<VacancyItem | null>(null)
+  const isStudent = getSession()?.user.role === 'STUDENT'
+
   const [appliedIds, setAppliedIds] = useState<Set<string>>(() => new Set())
+  const [isApplying, setIsApplying] = useState(false)
+  const [isHistoryLoading, setIsHistoryLoading] = useState(isStudent)
+  const [historyError, setHistoryError] = useState('')
+  const [applyError, setApplyError] = useState('')
+  const [cvUrl, setCvUrl] = useState('')
+  const [coverLetter, setCoverLetter] = useState('')
 
   useEffect(() => {
+    const controller = new AbortController()
     let cancelled = false
 
     async function loadVacancies() {
+      setIsLoading(true)
+      setLoadError('')
+
       try {
-        const res = await fetch('/api/vacancies')
-        if (!res.ok) return
-        const data: ApiVacancy[] = await res.json()
-        if (!cancelled && Array.isArray(data) && data.length > 0) {
-          setVacancies(data.map(mapApiVacancy))
+        const data = await getVacancies(controller.signal)
+
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid vacancy response.')
         }
-      } catch {
-        // Keep curated fallback vacancies when backend is unavailable
+
+        if (!cancelled) {
+          setVacancies(
+            data
+              .filter((item) => item.id && item.status === 'APPROVED')
+              .map(mapApiVacancy),
+          )
+        }
+      } catch (error) {
+        if (cancelled) return
+
+        if (error instanceof ApiError && error.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+
+        setVacancies([])
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load vacancies.',
+        )
+      } finally {
+        if (!cancelled) setIsLoading(false)
       }
     }
 
-    loadVacancies()
+    void loadVacancies()
+
     return () => {
       cancelled = true
+      controller.abort()
     }
-  }, [])
+  }, [navigate, reloadKey])
+
+  useEffect(() => {
+    if (!isStudent) return
+
+    const controller = new AbortController()
+    let cancelled = false
+
+    async function loadApplicationHistory() {
+      setIsHistoryLoading(true)
+      setHistoryError('')
+
+      try {
+        const applications = await getMyApplications(controller.signal)
+
+        if (!Array.isArray(applications)) {
+          throw new Error('Invalid application history response.')
+        }
+
+        if (!cancelled) {
+          setAppliedIds(new Set(applications.map((item) => item.vacancyId)))
+        }
+      } catch (error) {
+        if (cancelled) return
+
+        if (error instanceof ApiError && error.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+
+        setHistoryError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load application history.',
+        )
+      } finally {
+        if (!cancelled) setIsHistoryLoading(false)
+      }
+    }
+
+    void loadApplicationHistory()
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [isStudent, navigate, reloadKey])
 
   const locations = useMemo(() => {
     const unique = new Set(vacancies.map((v) => v.location))
@@ -346,10 +327,10 @@ export default function VacanciesPage() {
       if (appliedFilters.fitsTimetable && !item.fitsTimetable) {
         return false
       }
-      if (min !== null && item.hourlyPayLkr < min) {
+      if (min !== null && (item.hourlyPayLkr === null || item.hourlyPayLkr < min)) {
         return false
       }
-      if (max !== null && item.hourlyPayLkr > max) {
+      if (max !== null && (item.hourlyPayLkr === null || item.hourlyPayLkr > max)) {
         return false
       }
       if (query) {
@@ -370,9 +351,11 @@ export default function VacanciesPage() {
     })
 
     return [...matching].sort((a, b) => {
-      if (sortBy === 'highest_pay') return b.hourlyPayLkr - a.hourlyPayLkr
-      if (sortBy === 'newest') return b.createdOrder - a.createdOrder
-      return b.matchPercent - a.matchPercent
+      if (sortBy === 'highest_pay') {
+        return (b.hourlyPayLkr ?? -1) - (a.hourlyPayLkr ?? -1)
+      }
+
+      return b.createdOrder - a.createdOrder
     })
   }, [vacancies, appliedSearch, appliedFilters, sortBy])
 
@@ -418,12 +401,64 @@ export default function VacanciesPage() {
     })
   }
 
-  function handleApplyToVacancy(id: string) {
-    setAppliedIds((prev) => {
-      const next = new Set(prev)
-      next.add(id)
-      return next
-    })
+  async function handleApplyToVacancy(id: string) {
+    if (
+      !isStudent ||
+      isApplying ||
+      isHistoryLoading ||
+      historyError ||
+      appliedIds.has(id)
+    ) return
+
+    setApplyError('')
+
+    const trimmedCvUrl = cvUrl.trim()
+    const trimmedCoverLetter = coverLetter.trim()
+
+    if (trimmedCvUrl) {
+      try {
+        const url = new URL(trimmedCvUrl)
+
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+          throw new Error('Invalid URL')
+        }
+      } catch {
+        setApplyError('Please enter a valid HTTP or HTTPS CV URL.')
+        return
+      }
+    }
+
+    setIsApplying(true)
+
+    try {
+      await submitApplication({
+        vacancyId: id,
+        cvUrl: trimmedCvUrl || undefined,
+        coverLetter: trimmedCoverLetter || undefined,
+      })
+
+      setAppliedIds((previous) => {
+        const next = new Set(previous)
+        next.add(id)
+        return next
+      })
+
+      setCvUrl('')
+      setCoverLetter('')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        navigate('/login', { replace: true })
+        return
+      }
+
+      setApplyError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to submit application.',
+      )
+    } finally {
+      setIsApplying(false)
+    }
   }
 
   return (
@@ -517,7 +552,7 @@ export default function VacanciesPage() {
             <label className="filter-toggle">
               <input
                 type="checkbox"
-                checked={fitsTimetableInput}
+                checked={fitsTimetableInput} disabled title="Timetable matching is not connected yet"
                 onChange={(e) => setFitsTimetableInput(e.target.checked)}
               />
               <span className="filter-toggle__track" aria-hidden="true">
@@ -557,7 +592,7 @@ export default function VacanciesPage() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                 >
-                  <option value="best_match">Best match</option>
+
                   <option value="highest_pay">Highest pay</option>
                   <option value="newest">Newest</option>
                 </select>
@@ -565,7 +600,22 @@ export default function VacanciesPage() {
               </div>
             </div>
 
-            {filteredVacancies.length === 0 ? (
+            {isLoading ? (
+              <div className="profile-card vacancies-empty" role="status">
+                <p>Loading vacancies...</p>
+              </div>
+            ) : loadError ? (
+              <div className="profile-card vacancies-empty" role="alert">
+                <p>{loadError}</p>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => setReloadKey((value) => value + 1)}
+                >
+                  Try again
+                </button>
+              </div>
+            ) : filteredVacancies.length === 0 ? (
               <div className="profile-card vacancies-empty">
                 <p>No vacancies match your current search or filters.</p>
                 <button type="button" className="btn btn--secondary" onClick={handleClearAll}>
@@ -593,11 +643,16 @@ export default function VacanciesPage() {
                     </div>
 
                     <div className="job-card__actions">
-                      <span className="match-pill">{job.matchPercent}% match</span>
+
                       <button
                         type="button"
                         className="btn btn--secondary job-card__view"
-                        onClick={() => setActiveVacancy(job)}
+                        onClick={() => {
+                          setCvUrl('')
+                          setCoverLetter('')
+                          setApplyError('')
+                          setActiveVacancy(job)
+                        }}
                       >
                         View
                       </button>
@@ -616,7 +671,7 @@ export default function VacanciesPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="vacancy-modal-title"
-          onClick={() => setActiveVacancy(null)}
+          onClick={() => { if (!isApplying) setActiveVacancy(null) }}
         >
           <div className="profile-card vacancy-modal" onClick={(e) => e.stopPropagation()}>
             <div className="vacancy-modal__header">
@@ -628,7 +683,7 @@ export default function VacanciesPage() {
                   {activeVacancy.company} · {activeVacancy.location} ({activeVacancy.workMode})
                 </p>
               </div>
-              <span className="match-pill">{activeVacancy.matchPercent}% match</span>
+
             </div>
 
             <div className="vacancy-modal__meta">
@@ -649,21 +704,87 @@ export default function VacanciesPage() {
               </div>
             )}
 
+            {isStudent && !appliedIds.has(activeVacancy.id) && (
+              <div className="auth-form">
+                <div className="field">
+                  <label className="field__label" htmlFor="application-cv">
+                    CV URL (optional)
+                  </label>
+                  <input
+                    id="application-cv"
+                    type="url"
+                    className="field__control"
+                    placeholder="https://..."
+                    value={cvUrl}
+                    disabled={isApplying}
+                    onChange={(event) => setCvUrl(event.target.value)}
+                  />
+                </div>
+
+                <div className="field">
+                  <label className="field__label" htmlFor="application-cover-letter">
+                    Cover letter (optional)
+                  </label>
+                  <textarea
+                    id="application-cover-letter"
+                    className="field__control"
+                    rows={4}
+                    value={coverLetter}
+                    disabled={isApplying}
+                    onChange={(event) => setCoverLetter(event.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            {historyError && (
+              <div role="alert" className="field__error">
+                <p>{historyError}</p>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => setReloadKey((value) => value + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {applyError && (
+              <p role="alert" className="field__error">
+                {applyError}
+              </p>
+            )}
+
+            {appliedIds.has(activeVacancy.id) && (
+              <p role="status">
+                You have applied for this vacancy.
+              </p>
+            )}
+
             <div className="vacancy-modal__footer">
               <button
                 type="button"
                 className="btn btn--secondary"
-                onClick={() => setActiveVacancy(null)}
+                onClick={() => { if (!isApplying) setActiveVacancy(null) }}
               >
                 Close
               </button>
               <button
                 type="button"
                 className="btn btn--primary"
-                disabled={appliedIds.has(activeVacancy.id)}
+                disabled={!isStudent || isApplying || isHistoryLoading || Boolean(historyError) || appliedIds.has(activeVacancy.id)}
                 onClick={() => handleApplyToVacancy(activeVacancy.id)}
               >
-                {appliedIds.has(activeVacancy.id) ? 'Applied' : 'Apply now'}
+                {!isStudent
+                  ? 'Students only'
+                  : isApplying
+                    ? 'Submitting...'
+                    : isHistoryLoading
+                      ? 'Checking history...'
+                      : appliedIds.has(activeVacancy.id)
+                        ? 'Applied'
+                        : 'Apply now'}
               </button>
             </div>
           </div>
