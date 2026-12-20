@@ -68,6 +68,22 @@ export const BATCHES: string[] = [
   '2024/2025',
 ]
 
+export const GRADUATION_YEARS: string[] = Array.from({ length: 16 }, (_, index) =>
+  String(2025 - index),
+)
+
+export const DEGREES: string[] = [
+  'BSc in Software Engineering',
+  'BSc in Computer Science',
+  'BSc in Information Technology',
+  'BSc in Physical Science',
+  'BSc in Biological Science',
+  'BCom (Special)',
+  'BBA in Management',
+  'BA (Honours)',
+  'MBBS',
+]
+
 export function getDepartmentsForFaculty(facultyName: string): string[] {
   const match = FACULTIES.find((faculty) => faculty.name === facultyName)
   if (match) {

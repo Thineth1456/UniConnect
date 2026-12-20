@@ -51,6 +51,12 @@ export default function RegisterPage() {
   function handleContinue() {
     if (selectedRole === 'STUDENT') {
       navigate('/register/student')
+    } else if (selectedRole === 'ALUMNUS') {
+      navigate('/register/alumnus')
+    } else if (selectedRole === 'EMPLOYER') {
+      navigate('/register/employer')
+    } else if (selectedRole === 'LECTURER') {
+      navigate('/register/lecturer')
     } else {
       navigate(`/register/job-giver?role=${selectedRole}`)
     }
