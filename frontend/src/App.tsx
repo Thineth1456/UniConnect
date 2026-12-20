@@ -4,6 +4,7 @@ import LandingPage from './pages/LandingPage'
 import ProfilePage from './pages/ProfilePage'
 import StudentDashboardPage from './pages/StudentDashboardPage'
 import TimetablePage from './pages/TimetablePage'
+import VacanciesPage from './pages/VacanciesPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import AlumnusSignUpPage from './pages/auth/AlumnusSignUpPage'
 import EmployerSignUpPage from './pages/auth/EmployerSignUpPage'
@@ -24,6 +25,7 @@ function App() {
         <Route path="/register/employer" element={<EmployerSignUpPage />} />
         <Route path="/register/lecturer" element={<LecturerSignUpPage />} />
         <Route path="/dashboard" element={<StudentDashboardPage />} />
+        <Route path="/vacancies" element={<VacanciesPage />} />
         <Route path="/timetable" element={<TimetablePage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/profile/edit" element={<EditProfilePage />} />
