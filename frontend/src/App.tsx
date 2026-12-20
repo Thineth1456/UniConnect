@@ -1,10 +1,15 @@
+import AdminVacanciesPage from './pages/AdminVacanciesPage'
+import EmployerApplicationsPage from './pages/EmployerApplicationsPage'
+import EmployerVacancyFormPage from './pages/EmployerVacancyFormPage'
+import EmployerVacanciesPage from './pages/EmployerVacanciesPage'
+import EmployerDashboardPage from './pages/EmployerDashboardPage'
 import MyApplicationsPage from './pages/MyApplicationsPage'
 import { RequireSession } from './components/RequireSession'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import EditProfilePage from './pages/EditProfilePage'
 import LandingPage from './pages/LandingPage'
 import ProfilePage from './pages/ProfilePage'
-import StudentDashboardPage from './pages/StudentDashboardPage'
+import { DashboardEntry } from './components/DashboardEntry'
 import TimetablePage from './pages/TimetablePage'
 import VacanciesPage from './pages/VacanciesPage'
 import RegisterPage from './pages/auth/RegisterPage'
@@ -26,7 +31,61 @@ function App() {
         <Route path="/register/alumnus" element={<AlumnusSignUpPage />} />
         <Route path="/register/employer" element={<EmployerSignUpPage />} />
         <Route path="/register/lecturer" element={<LecturerSignUpPage />} />
-        <Route path="/dashboard" element={<StudentDashboardPage />} />
+        <Route path="/dashboard" element={<DashboardEntry />} />
+
+        <Route
+          path="/admin/vacancies"
+          element={
+            <RequireSession role="ADMIN">
+              <AdminVacanciesPage />
+            </RequireSession>
+          }
+        />
+
+        <Route
+          path="/employer/applications"
+          element={
+            <RequireSession role="EMPLOYER">
+              <EmployerApplicationsPage />
+            </RequireSession>
+          }
+        />
+
+        <Route
+          path="/employer/vacancies/new"
+          element={
+            <RequireSession role="EMPLOYER">
+              <EmployerVacancyFormPage />
+            </RequireSession>
+          }
+        />
+
+        <Route
+          path="/employer/vacancies/:id/edit"
+          element={
+            <RequireSession role="EMPLOYER">
+              <EmployerVacancyFormPage />
+            </RequireSession>
+          }
+        />
+
+        <Route
+          path="/employer/vacancies"
+          element={
+            <RequireSession role="EMPLOYER">
+              <EmployerVacanciesPage />
+            </RequireSession>
+          }
+        />
+
+        <Route
+          path="/employer/dashboard"
+          element={
+            <RequireSession role="EMPLOYER">
+              <EmployerDashboardPage />
+            </RequireSession>
+          }
+        />
         <Route
           path="/vacancies"
           element={

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AuthNavbar } from '../../components/AuthNavbar'
 import { EyeIcon, EyeOffIcon } from '../../components/icons'
 import { signIn } from '../../services/auth'
+import { getRoleHome } from '../../services/roleRoutes'
 
 
 
@@ -72,8 +73,8 @@ export default function SignInPage() {
     setIsSubmitting(true)
 
     try {
-      await signIn(form.email, form.password)
-      navigate('/dashboard', { replace: true })
+      const session = await signIn(form.email, form.password)
+      navigate(getRoleHome(session.user.role), { replace: true })
     } catch (error) {
       setAuthError(
         error instanceof Error

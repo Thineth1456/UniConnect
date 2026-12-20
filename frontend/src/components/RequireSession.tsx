@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { getSession } from '../services/api'
+import { getRoleHome } from '../services/roleRoutes'
 
 interface RequireSessionProps {
   children: ReactNode
@@ -18,7 +19,7 @@ export function RequireSession({
   }
 
   if (role && session.user.role !== role) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={getRoleHome(session.user.role)} replace />
   }
 
   return <>{children}</>
