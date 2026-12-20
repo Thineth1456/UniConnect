@@ -1,3 +1,5 @@
+import MyApplicationsPage from './pages/MyApplicationsPage'
+import { RequireSession } from './components/RequireSession'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import EditProfilePage from './pages/EditProfilePage'
 import LandingPage from './pages/LandingPage'
@@ -25,7 +27,22 @@ function App() {
         <Route path="/register/employer" element={<EmployerSignUpPage />} />
         <Route path="/register/lecturer" element={<LecturerSignUpPage />} />
         <Route path="/dashboard" element={<StudentDashboardPage />} />
-        <Route path="/vacancies" element={<VacanciesPage />} />
+        <Route
+          path="/vacancies"
+          element={
+            <RequireSession>
+              <VacanciesPage />
+            </RequireSession>
+          }
+        />
+        <Route
+          path="/applications"
+          element={
+            <RequireSession role="STUDENT">
+              <MyApplicationsPage />
+            </RequireSession>
+          }
+        />
         <Route path="/timetable" element={<TimetablePage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/profile/edit" element={<EditProfilePage />} />
