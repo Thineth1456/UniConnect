@@ -1,4 +1,6 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { getSession } from '../services/api'
+import { signOut } from '../services/auth'
 import { ChevronDownIcon } from './icons'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -14,6 +16,21 @@ const NAV_ITEMS = [
  * Shared top navigation bar for authenticated app pages.
  */
 export function AppNavbar() {
+  const navigate = useNavigate()
+  const session = getSession()
+
+  const initials = (session?.user.name || 'Guest')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+
+  function handleLogout() {
+    signOut()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <header className="navbar">
       <div className="container navbar__inner">
@@ -26,7 +43,7 @@ export function AppNavbar() {
           </Link>
 
           <nav className="navbar__links" aria-label="App navigation">
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.filter((item) => item.to !== '/applications' || session?.user.role === 'STUDENT').map((item) => (
               <NavLink
                 key={item.label}
                 to={item.to}
@@ -40,6 +57,19 @@ export function AppNavbar() {
 
         <div className="navbar__actions">
           <ThemeToggle />
+          {session ? (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={handleLogout}
+            >
+              Sign out
+            </button>
+          ) : (
+            <Link className="btn btn--secondary" to="/login">
+              Sign in
+            </Link>
+          )}
           <button
             type="button"
             className="icon-btn icon-btn--round"
@@ -50,7 +80,7 @@ export function AppNavbar() {
           </button>
           <Link className="avatar-menu" to="/profile" aria-label="Profile menu">
             <span className="avatar-menu__circle" aria-hidden="true">
-              NP
+              {initials}
             </span>
             <ChevronDownIcon className="avatar-menu__chevron" />
           </Link>

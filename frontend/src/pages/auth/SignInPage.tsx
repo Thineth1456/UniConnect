@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AuthNavbar } from '../../components/AuthNavbar'
 import { EyeIcon, EyeOffIcon } from '../../components/icons'
+import { signIn } from '../../services/auth'
 
-const DEMO_EMAIL = 'demo@kln.ac.lk'
-const DEMO_PASSWORD = 'demo1234'
+
 
 interface SignInFormState {
   email: string
@@ -43,6 +43,7 @@ export default function SignInPage() {
   const [errors, setErrors] = useState<SignInFormErrors>({})
   const [authError, setAuthError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   function updateField<K extends keyof SignInFormState>(field: K, value: SignInFormState[K]) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -55,24 +56,33 @@ export default function SignInPage() {
     })
   }
 
-  function handleFillDemo() {
-    setForm({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
-    setErrors({})
-    setAuthError('')
-  }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (isSubmitting) return
+
     const nextErrors = validateSignInForm(form)
     setErrors(nextErrors)
+    setAuthError('')
+
     if (Object.keys(nextErrors).length > 0) return
 
-    if (form.email.trim().toLowerCase() === DEMO_EMAIL && form.password === DEMO_PASSWORD) {
-      navigate('/dashboard')
-      return
-    }
+    setIsSubmitting(true)
 
-    setAuthError(`Invalid demo credentials. Use ${DEMO_EMAIL} / ${DEMO_PASSWORD}.`)
+    try {
+      await signIn(form.email, form.password)
+      navigate('/dashboard', { replace: true })
+    } catch (error) {
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to sign in. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -150,21 +160,16 @@ export default function SignInPage() {
               </div>
             )}
 
-            <button type="submit" className="btn btn--primary btn--lg auth-submit">
-              Sign in
+            <button
+              type="submit"
+              className="btn btn--primary btn--lg auth-submit"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
             </button>
 
             <div className="auth-card__footer">
-              <p className="auth-note">
-                Demo: <strong>{DEMO_EMAIL}</strong> / <strong>{DEMO_PASSWORD}</strong>{' '}
-                <button
-                  type="button"
-                  className="skill-chip__remove"
-                  onClick={handleFillDemo}
-                >
-                  (Fill)
-                </button>
-              </p>
+
               <p className="auth-switch">
                 Don&apos;t have an account? <Link to="/register">Sign up</Link>
               </p>
